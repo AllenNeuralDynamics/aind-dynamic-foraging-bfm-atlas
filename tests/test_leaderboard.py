@@ -70,6 +70,27 @@ def test_glmhmm_reads_refit_and_zero_shot_from_their_own_fields(tmp_path):
         assert {(p["block"]["study"], p["block"]["report"], p["block"]["block"]) for p in pts} == {(*R1_14, "result-1")}
 
 
+R4_14 = ("14-glmhmm-vs-gru-heldout", "r4")
+
+
+def test_glmhmm_k20_is_its_own_series_from_r4(tmp_path):
+    put(tmp_path, f"{S14}/r4_twenty_states.json", {"leaderboard": {
+        "zero_shot": {"LR_engaged": 0.62, "three_way": 0.52, "engage": 0.81},
+        "pooled_by_k": {"10": {"LR_engaged": 0.72, "three_way": 0.60}, "20": {"LR_engaged": 0.73, "three_way": 0.61}}}})
+    rep = reports(R4_14, blocks=("result-1", "result-2"))
+    by = {s["id"]: s for s in build_leaderboard(tmp_path, rep, lambda p: True)["series"]}
+    assert [(p["x"], p["mean"]) for p in by["glmhmm-k20-zeroshot"]["points"]] == [(20, pytest.approx(0.62))]
+    pooled = by["glmhmm-k20-pooled"]["points"]
+    assert [(p["x"], p["mean"]) for p in pooled] == [(10, pytest.approx(0.72)), (20, pytest.approx(0.73))]
+    assert {p["block"]["block"] for p in pooled} == {"result-1"}
+    assert 20 in next(p for p in PANELS if p["id"] == "glmhmm")["x"]
+    three_way, engage = build_ignore_leaderboards(tmp_path, rep, lambda p: True)
+    b3 = {s["id"]: s for s in three_way["series"]}
+    assert [p["mean"] for p in b3["glmhmm-k20-pooled"]["points"]] == pytest.approx([0.60, 0.61])
+    be = {s["id"]: s for s in engage["series"]}
+    assert "glmhmm-k20-pooled" not in be and be["glmhmm-k20-zeroshot"]["points"][0]["mean"] == pytest.approx(0.81)
+
+
 R2_14 = ("14-glmhmm-vs-gru-heldout", "r2")
 
 
@@ -231,7 +252,9 @@ def test_the_ignore_boards_list_study_02_as_missing_until_it_lands(tmp_path):
     (tmp_path / S02 / "r4_three_way_engagement.json").unlink()
     three, _ = build_ignore_leaderboards(tmp_path, reports(R1_14) | reports(R2_14, blocks=("result-2",)), lambda p: True)
     assert {s["id"] for s in three["series"]} == {"glmhmm-refit", "glmhmm-pooled", "glmhmm-zeroshot"}
-    assert {m["series"] for m in three["missing"]} == {"gru-h16", "gru-h64", "gru-h128", "gru-h256"}
+    # study 14's r4 (K = 20) is not in this fixture either
+    assert {m["series"] for m in three["missing"]} == {"gru-h16", "gru-h64", "gru-h128", "gru-h256",
+                                                       "glmhmm-k20-zeroshot", "glmhmm-k20-pooled"}
 
 
 def test_the_fixture_catalog_has_both_ignore_boards(studies):

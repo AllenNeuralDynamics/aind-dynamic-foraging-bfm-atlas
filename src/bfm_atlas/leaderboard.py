@@ -28,6 +28,30 @@ S13 = "studies/13-hb-subject-vs-gru-heldout/analysis"
 S14 = "studies/14-glmhmm-vs-gru-heldout/analysis"
 S02 = "studies/02-gru-scaling-law-ignore/analysis"
 S40 = "studies/40-cognitive-llm-discovery/analysis"
+# K = 20 (study 14's r4) starts from the K = 10 shared fit with each state split in two, so it is drawn
+# as its own series, never joined to the K = 1-10 lines; its pooled refit is drawn at K = 10 and 20,
+# both with the prior picked on r4's wider grid
+GLMHMM_K = [*range(1, 11), 20]
+R4_14 = f"{S14}/r4_twenty_states.json"
+GLMHMM_K20_ZEROSHOT = ("GLM-HMM with K = 20 states, started from the K = 10 shared fit with each state split in two "
+                       "(study 14's r4), scored with the shared fit alone: nothing is fitted to the held-out mouse. "
+                       "One seed.")
+GLMHMM_K20_POOLED = ("GLM-HMM refitted to each held-out mouse, pulled toward the shared fit, with the prior picked per "
+                     "K on study 14's r4 grid (wider than round 2's); K = 20 started from the K = 10 fit with each "
+                     "state split in two. One seed.")
+
+
+def _glmhmm_k20(metric: str, pooled: bool = True) -> list[dict]:
+    """Study 14's r4 series for one score: zero-shot at K = 20 and, if drawn, the pooled refit at K = 10 and 20."""
+    out = [{"id": "glmhmm-k20-zeroshot", "panel": "glmhmm", "label": "GLM-HMM K = 20 from K = 10 split, zero-shot",
+            "parts": [(R4_14, json_by_x(f"/leaderboard/zero_shot/{metric}", [20]),
+                       _block("14-glmhmm-vs-gru-heldout", "r4", "result-2"), GLMHMM_K20_ZEROSHOT)]}]
+    if pooled:
+        out.append({"id": "glmhmm-k20-pooled", "panel": "glmhmm",
+                    "label": "GLM-HMM refit pooled, wider prior grid (K = 10, 20)",
+                    "parts": [(R4_14, json_by_x(f"/leaderboard/pooled_by_k/{{x}}/{metric}", [10, 20]),
+                               _block("14-glmhmm-vs-gru-heldout", "r4", "result-1"), GLMHMM_K20_POOLED)]})
+    return out
 
 METRIC = ("Choice likelihood on 149 held-out mice, outside every model's training mice (geometric-mean "
           "probability of each left/right choice). What a model may fit to these mice before it is scored "
@@ -40,7 +64,7 @@ PANELS = [
     # x is filled at build time from the source's ranks, which move as models are added
     {"id": "literature", "label": "Models from the literature, headline score (ranked; study 12)", "x": [], "from_data": True},
     {"id": "mevolve", "label": "MEvolve search (study 40)", "x": ["best", "75%", "50%"]},
-    {"id": "glmhmm", "label": "GLM-HMM (hurdle), states K", "x": list(range(1, 11))},
+    {"id": "glmhmm", "label": "GLM-HMM (hurdle), states K", "x": GLMHMM_K},
     {"id": "disrnn", "label": "disRNN, training mice D", "x": [30, 100, 300, 614]},
     {"id": "gru", "label": "GRU, hidden size H, training mice D", "x": list(D_NOMINAL)},
 ]
@@ -304,6 +328,7 @@ SERIES = [
          "The same GLM-HMM scored with the shared fit alone: nothing is fitted to the held-out mouse. "
          "Left vs right on engaged trials; one seed."),
     ]},
+    *_glmhmm_k20("LR_engaged"),
     {"id": "disrnn-b3e-4", "panel": "disrnn", "label": "disRNN, β = 3e-4 (operating point)", "parts": [
         (f"{S06}/grid.csv", csv_by_d("heldout_ll", {"mult": eq(1), "beta": eq(3e-4), "heldout_backfilled": false},
                                      [30, 100, 300, 614], "rows mult = 1, beta = 3e-4, not backfilled"),
@@ -342,7 +367,7 @@ SERIES = [
 # models and study 13's HB fits predict left/right only, so they are on the choice board alone.
 D_3WAY = [10, 30, 100, 614]
 IGNORE_PANELS = [
-    {"id": "glmhmm", "label": "GLM-HMM (hurdle), states K", "x": list(range(1, 11))},
+    {"id": "glmhmm", "label": "GLM-HMM (hurdle), states K", "x": GLMHMM_K},
     {"id": "gru", "label": "3-way GRU, hidden size H, training mice D", "x": D_3WAY},
 ]
 GLMHMM_REFIT = ("GLM-HMM with K hidden states (hurdle emission: per state, a respond-or-ignore GLM times a "
@@ -377,6 +402,7 @@ IGNORE_BOARDS = [
         {"id": "glmhmm-zeroshot", "panel": "glmhmm", "label": "GLM-HMM, zero-shot (shared fit only)", "parts": [
             (f"{S14}/r1_round_1.json", json_by_x("/scores/hurdle/{x}/zero_shot", list(range(1, 11))),
              _block("14-glmhmm-vs-gru-heldout", "r1", "result-1"), GLMHMM_ZEROSHOT)]},
+        *_glmhmm_k20("three_way"),
         *_gru_3way("three_way"),
     ]},
     # study 14's r1 publishes the engagement score of the refit and of the zero-shot fit; the pooled refit's is
@@ -391,6 +417,7 @@ IGNORE_BOARDS = [
         {"id": "glmhmm-zeroshot", "panel": "glmhmm", "label": "GLM-HMM, zero-shot (shared fit only)", "parts": [
             (f"{S14}/r1_round_1.json", json_by_x("/scores/hurdle/{x}/engage_zero_shot", list(range(1, 11))),
              _block("14-glmhmm-vs-gru-heldout", "r1", "result-1"), GLMHMM_ZEROSHOT)]},
+        *_glmhmm_k20("engage", pooled=False),
         *_gru_3way("engage"),
     ]},
 ]
