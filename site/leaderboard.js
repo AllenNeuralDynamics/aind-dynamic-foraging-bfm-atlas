@@ -121,6 +121,15 @@ document.addEventListener("atlas:ready", () => {
       lines; the pooled diamonds at K = 10 and 20 use each K's prior picked on r4's wider grid.` : ""}</p>
   </section>`;
 
+  // study 14's r4 diamonds on a board with ignored trials, mentioning the pooled ones only where drawn
+  const k20Note = (L) => {
+    if (!L.series.some((s) => s.id.startsWith("glmhmm-k20"))) return "";
+    const pooled = L.series.some((s) => s.id === "glmhmm-k20-pooled");
+    return ` The diamonds come from study 14's <a href="#/report/14-glmhmm-vs-gru-heldout/r4">r4</a>: K = 20 started
+      from the K = 10 shared fit with each state split in two, so they are drawn on their own and not joined to the
+      lines${pooled ? "; the pooled diamonds at K = 10 and 20 use each K's prior picked on r4's wider grid" : ""}.`;
+  };
+
   // the boards with ignored trials: which models are on them, and what each score counts
   const ignoreNotes = (L) => `<section class="lb-notes">
     <h2>Which models are on this board</h2>
@@ -138,7 +147,7 @@ document.addEventListener("atlas:ready", () => {
       </tbody></table></div>
     <p>A held-out mouse meets each model as on the choice board: the GRU fits only a subject embedding; the GLM-HMM is
       refitted to the mouse (refit), refitted with its weights pulled toward the shared fit (pooled), or not fitted at
-      all (zero-shot).${L.id === "engage" ? ` On this board the GLM-HMM has no pooled line: study 14 reports the
+      all (zero-shot).${k20Note(L)}${L.id === "engage" ? ` On this board the GLM-HMM has no pooled line: study 14 reports the
       engagement score of its pooled refit in no result block.` : ""}</p>
   </section>`;
 
