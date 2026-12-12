@@ -45,12 +45,12 @@ def _glmhmm_k20(metric: str, pooled: bool = True) -> list[dict]:
     """Study 14's r4 series for one score: zero-shot at K = 20 and, if drawn, the pooled refit at K = 10 and 20."""
     out = [{"id": "glmhmm-k20-zeroshot", "panel": "glmhmm", "label": "GLM-HMM K = 20 from K = 10 split, zero-shot",
             "parts": [(R4_14, json_by_x(f"/leaderboard/zero_shot/{metric}", [20]),
-                       _block("14-glmhmm-vs-gru-heldout", "r4", "result-1"), GLMHMM_K20_ZEROSHOT)]}]
+                       _block("14-glmhmm-vs-gru-heldout", "r4", "result-2"), GLMHMM_K20_ZEROSHOT)]}]
     if pooled:
         out.append({"id": "glmhmm-k20-pooled", "panel": "glmhmm",
                     "label": "GLM-HMM refit pooled, wider prior grid (K = 10, 20)",
                     "parts": [(R4_14, json_by_x(f"/leaderboard/pooled_by_k/{{x}}/{metric}", [10, 20]),
-                               _block("14-glmhmm-vs-gru-heldout", "r4", "result-2"), GLMHMM_K20_POOLED)]})
+                               _block("14-glmhmm-vs-gru-heldout", "r4", "result-1"), GLMHMM_K20_POOLED)]})
     return out
 
 METRIC = ("Choice likelihood on 149 held-out mice, outside every model's training mice (geometric-mean "

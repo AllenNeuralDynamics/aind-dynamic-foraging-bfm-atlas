@@ -82,7 +82,7 @@ def test_glmhmm_k20_is_its_own_series_from_r4(tmp_path):
     assert [(p["x"], p["mean"]) for p in by["glmhmm-k20-zeroshot"]["points"]] == [(20, pytest.approx(0.62))]
     pooled = by["glmhmm-k20-pooled"]["points"]
     assert [(p["x"], p["mean"]) for p in pooled] == [(10, pytest.approx(0.72)), (20, pytest.approx(0.73))]
-    assert {p["block"]["block"] for p in pooled} == {"result-2"}
+    assert {p["block"]["block"] for p in pooled} == {"result-1"}
     assert 20 in next(p for p in PANELS if p["id"] == "glmhmm")["x"]
     three_way, engage = build_ignore_leaderboards(tmp_path, rep, lambda p: True)
     b3 = {s["id"]: s for s in three_way["series"]}
