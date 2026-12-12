@@ -36,6 +36,9 @@ document.addEventListener("atlas:ready", () => {
     "glmhmm-refit": { c: "--lb-glm", m: d3.symbolCircle, size: 34, dx: -0.12, hit: 5 },
     "glmhmm-pooled": { c: "--lb-glm-pooled", m: d3.symbolSquare, size: 30, dx: 0, hit: 5 },
     "glmhmm-zeroshot": { c: "--lb-glm", m: d3.symbolCircle, size: 34, dash: "4 3", fill: "hollow", dx: 0.12, hit: 5 },
+    // study 14's r4: K = 20 started from the K = 10 fit split in two, its own series (diamonds), never joined to K <= 10
+    "glmhmm-k20-zeroshot": { c: "--lb-glm", m: d3.symbolDiamond, size: 44, fill: "hollow", dx: 0.12, hit: 5 },
+    "glmhmm-k20-pooled": { c: "--lb-glm-pooled", m: d3.symbolDiamond, size: 44, dash: "2 2", dx: 0.06, hit: 5 },
     "disrnn-b3e-4": { c: "--lb-dis-op", m: HEXAGON, dash: "5 3" },
     "disrnn-b1e-4": { c: "--lb-dis-best", m: HEXAGON },
     "gru-reservoir": { c: "--lb-res", m: d3.symbolTimes, dash: "4 2", stroke: true, size: 60 },
@@ -75,7 +78,7 @@ document.addEventListener("atlas:ready", () => {
   // study 01 r4, study 13, study 14 r1); plain HTML, so it reads the same in every theme
   // the pooled-refit row and sentence appear only when that series is drawn (its source, study 14's r2,
   // may not be on studies main yet)
-  const notes = (pooled) => `<section class="lb-notes">
+  const notes = (pooled, k20) => `<section class="lb-notes">
     <h2>How each model meets a held-out mouse</h2>
     <p>Every model is scored on sessions of a held-out mouse that nothing was fitted to. Before that, a model may
       learn from the mouse's other sessions, and how much it may learn differs by family:</p>
@@ -112,7 +115,10 @@ document.addEventListener("atlas:ready", () => {
       training mice's score prefers it, its transitions too), so a mouse moves only as far as its own sessions
       support. It scores above the zero-shot line at every K and keeps rising with K, so the early peak of the
       plain refit came from overfitting each mouse
-      (<a href="#/report/14-glmhmm-vs-gru-heldout/r2?block-result-2">r2</a>).` : ""}</p>
+      (<a href="#/report/14-glmhmm-vs-gru-heldout/r2?block-result-2">r2</a>).` : ""}${k20 ? `
+      The diamonds come from study 14's <a href="#/report/14-glmhmm-vs-gru-heldout/r4">r4</a>: K = 20 started from
+      the K = 10 shared fit with each state split in two, so they are drawn on their own and not joined to the
+      lines; the pooled diamonds at K = 10 and 20 use each K's prior picked on r4's wider grid.` : ""}</p>
   </section>`;
 
   // the boards with ignored trials: which models are on them, and what each score counts
@@ -303,7 +309,7 @@ document.addEventListener("atlas:ready", () => {
       ${landscape()}
       <div class="map-tools"><button type="button" class="export" id="lb-export">Export SVG</button></div>
       <div class="lb-host"><div class="lb-wrap"><svg id="leaderboard" role="img" aria-label="Leaderboard: held-out choice likelihood by model"></svg></div></div>
-      ${notes(L.series.some((s) => s.id === "glmhmm-pooled"))}`;
+      ${notes(L.series.some((s) => s.id === "glmhmm-pooled"), L.series.some((s) => s.id.startsWith("glmhmm-k20")))}`;
     // the hover card lives on the non-scrolling .lb-host: tooltip() places it from viewport bounds,
     // which would be off by the scroll offset inside the horizontally scrolling .lb-wrap
     draw(L, main().querySelector(".lb-host"));
