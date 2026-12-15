@@ -889,6 +889,9 @@ def test_claims_check_4_open_high_by_id(studies):
 
 
 @pytest.mark.parametrize("answers", [V4_TABLE + "| C4.1 | Low | Won't fix |\n",
+                                     # an old-format table fixing some other High does not answer C3.1
+                                     "| # | Check | Finding | Severity | Response |\n|---|---|---|---|---|\n"
+                                     "| 1 | C3 | other number | High | Fixed in abc1234 |\n",
                                      V4_TABLE + "| C3.1 | High | Deferred (#9) |\n", "Not answered yet.\n"])
 def test_claims_check_4_high_without_its_row_or_deferred_stays_open(studies, answers):
     c = by_id(_v4_record(studies, answers), "01-gru-alpha")["reports"][0]["claims_check"]

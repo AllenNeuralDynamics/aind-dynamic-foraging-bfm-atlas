@@ -699,10 +699,11 @@ def _open_high(run: dict) -> int:
     would have made this record stale."""
     a = run.get("answers") or {}
     ids = run.get("finding_ids")
-    if ids and a.get("by_id") is not None:
+    if ids:
         # claims-check/4: per finding id, the answer row's severity overrides the reviewer's (the
-        # first author may re-level); a finding is open while it is High and not answered Fixed
-        rows = a["by_id"]
+        # first author may re-level); a finding is open while it is High and not answered Fixed.
+        # A finding with no row of its own is unanswered, whatever else the table holds.
+        rows = a.get("by_id") or {}
         def effective(fid, sev):
             row = rows.get(fid.lower())
             return (row["severity"] or sev.lower()) if row else sev.lower()
