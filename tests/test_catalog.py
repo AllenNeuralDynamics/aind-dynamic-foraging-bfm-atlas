@@ -723,7 +723,8 @@ def test_claims_check_runs_newest_first_with_counts(studies):
     # the reviewer's own "## " heading sits inside the fence: it neither starts a section nor ends the response
     assert new["summary_md"].startswith("## Summary written by the reviewer") and "F2 is contradicted." in new["summary_md"]
     assert new["responses_md"].startswith("| # |")
-    assert new["answers"] == {"rows": 3, "blocking": 1, "high_not_fixed": None, "high_fixed": None, "fixed": 1, "deferred": 2}
+    assert new["answers"] == {"rows": 3, "by_id": None, "wont_fix": 0, "blocking": 1, "high_not_fixed": None,
+                              "high_fixed": None, "fixed": 1, "deferred": 2}
     assert (new["model"], new["rubric_version"], new["inputs"]) == ("reviewer-model", "claims-check/2 @ abcdef1", 1)
 
 
@@ -849,6 +850,48 @@ def test_an_escaped_pipe_stays_in_its_cell(studies):
 def test_a_high_with_no_answer_row_stays_open(studies):
     table = "| # | Check | Finding | Severity | Response |\n|---|---|---|---|---|\n"
     c = _v3_record(studies, table + "| 1 | C5 | caveat | Low | Fixed |\n")
+    assert c["status"] == "open_high"
+
+
+V4 = V3_HIGH.replace('''"unsourced_numbers": [{{"line": 9, "item": "C3", "severity": "High"}}]''',
+    '''"unsourced_numbers": [{{"finding": "C3.1", "line": 9, "item": "C3", "severity": "High"}}],
+  "stale_sentences": [{{"finding": "C4.1", "line": 3, "item": "C4", "severity": "Low"}}]''').replace(
+    "claims-check/2 @ abcdef1", "claims-check/4 @ 9dc4284")
+V4_TABLE = "| Finding | Severity | Response |\n|---|---|---|\n"
+
+
+def _v4_record(studies, answers):
+    _with_claims_checks(studies, records=())
+    text = V4.split("## Responses to the findings")[0] + "## Responses to the findings\n\n" + answers
+    p = studies / "studies/01-gru-alpha/analysis/provenance/claims_check_r1_2026-12-15.md"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text.format(date="2026-12-15", d="0" * 64))
+    _commit(studies, "v4 record")
+    return build_catalog(studies)
+
+
+def test_claims_check_4_relevelled_high_is_not_open(studies):
+    """claims-check/4 (dispatcher#247): rows are keyed by finding id, and the Severity column is the
+    severity after the first author's re-levelling."""
+    cat = _v4_record(studies, V4_TABLE + "| C3.1 | Medium | Deferred (#9): re-levelled |\n| C4.1 | Low | Won't fix: wording |\n")
+    assert list(Draft202012Validator(SCHEMA).iter_errors(cat)) == []
+    c = by_id(cat, "01-gru-alpha")["reports"][0]["claims_check"]
+    run = c["runs"][0]
+    assert run["finding_ids"] == {"C3.1": "High", "C4.1": "Low"}
+    assert run["answers"]["by_id"]["c3.1"] == {"severity": "medium", "response": "deferred (#9): re-levelled"}
+    assert run["answers"]["wont_fix"] == 1
+    assert c["status"] == "current"
+
+
+def test_claims_check_4_open_high_by_id(studies):
+    fixed = _v4_record(studies, V4_TABLE + "| C3.1 | High | Fixed in abc1234 |\n| C4.1 | Low | Won't fix |\n")
+    assert by_id(fixed, "01-gru-alpha")["reports"][0]["claims_check"]["status"] == "current"
+
+
+@pytest.mark.parametrize("answers", [V4_TABLE + "| C4.1 | Low | Won't fix |\n",
+                                     V4_TABLE + "| C3.1 | High | Deferred (#9) |\n", "Not answered yet.\n"])
+def test_claims_check_4_high_without_its_row_or_deferred_stays_open(studies, answers):
+    c = by_id(_v4_record(studies, answers), "01-gru-alpha")["reports"][0]["claims_check"]
     assert c["status"] == "open_high"
 
 

@@ -655,9 +655,13 @@ def _review_summary(response: str) -> dict:
             lvl = f.get("severity") or ("blocking" if f.get("blocking") is True else None) if isinstance(f, dict) else None
             if lvl:
                 levels[str(lvl)] = levels.get(str(lvl), 0) + 1
+    # claims-check/4 (dispatcher#247) gives every finding an id, "finding": "C3.1", which the
+    # author's answers table repeats with the severity after any re-levelling
+    ids = {str(f["finding"]): str(f.get("severity")) for f in entries
+           if f.get("severity") is not None and f.get("finding")}
     rest = response[end:].strip().lstrip("`").strip()
     return {"claims": verdicts, "findings": {"total": sum(kinds.values()), "by_kind": kinds, "by_level": levels or None},
-            "scorecard": scorecard, "summary_md": rest}
+            "finding_ids": ids or None, "scorecard": scorecard, "summary_md": rest}
 
 
 def _answers(responses: str) -> dict | None:
@@ -671,8 +675,16 @@ def _answers(responses: str) -> dict | None:
     head, body = cell(rows[0]), [cell(r) for r in rows[2:]]
     col = lambda name: next((i for i, c in enumerate(head) if c.startswith(name)), None)
     b, a, sv = col("blocking"), col("response"), col("severity")
+    fid = 0 if head and head[0] == "finding" else None          # claims-check/4: the id is the first column
     pick = lambda c, i, word: i is not None and len(c) > i and c[i].startswith(word)
-    return {"rows": len(body),
+    # claims-check/4: rows keyed by finding id ("c3.1", lower-cased like every cell here)
+    by_id = None
+    if fid is not None:
+        by_id = {c[fid]: {"severity": c[sv] if sv is not None and len(c) > sv else None,
+                          "response": c[a] if a is not None and len(c) > a else ""}
+                 for c in body if len(c) > fid and re.fullmatch(r"c\d\.\d+", c[fid])} or None
+    return {"rows": len(body), "by_id": by_id,
+            "wont_fix": sum(pick(c, a, "won't fix") or pick(c, a, "won’t fix") for c in body),
             "blocking": None if b is None else sum(pick(c, b, "yes") for c in body),
             "high_not_fixed": None if sv is None else sum(pick(c, sv, "high") and not pick(c, a, "fixed") for c in body),
             "high_fixed": None if sv is None else sum(pick(c, sv, "high") and pick(c, a, "fixed") for c in body),
@@ -685,8 +697,18 @@ def _open_high(run: dict) -> int:
     answers table, the High findings not matched by a High row answered Fixed (a High with no row
     stays open); without one, every High finding counts, since a fix to the report or its evidence
     would have made this record stale."""
-    high = ((run.get("findings") or {}).get("by_level") or {}).get("High", 0)
     a = run.get("answers") or {}
+    ids = run.get("finding_ids")
+    if ids and a.get("by_id") is not None:
+        # claims-check/4: per finding id, the answer row's severity overrides the reviewer's (the
+        # first author may re-level); a finding is open while it is High and not answered Fixed
+        rows = a["by_id"]
+        def effective(fid, sev):
+            row = rows.get(fid.lower())
+            return (row["severity"] or sev.lower()) if row else sev.lower()
+        return sum(effective(f, sev) == "high" and not (rows.get(f.lower()) or {}).get("response", "").startswith("fixed")
+                   for f, sev in ids.items())
+    high = ((run.get("findings") or {}).get("by_level") or {}).get("High", 0)
     if a.get("high_not_fixed") is None:
         return high
     # a High finding with no answer row stays open: only rows answered Fixed close one
