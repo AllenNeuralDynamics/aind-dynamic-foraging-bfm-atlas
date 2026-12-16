@@ -38,7 +38,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: AllenNeuralDynamics/aind-dynamic-foraging-bfm-studies
-          token: ${{ steps.app.outputs.token }}
+          # STUDIES_READ_TOKEN: a fine-grained token (Contents: read on studies) used until an org owner
+          # accepts the app's Contents permission; delete the secret then, the app's token takes over
+          token: ${{ secrets.STUDIES_READ_TOKEN || steps.app.outputs.token }}
           path: studies
           fetch-depth: 0
 
