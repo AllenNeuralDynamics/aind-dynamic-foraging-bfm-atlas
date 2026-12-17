@@ -437,7 +437,7 @@ function ccRunLine(run) {
   const f = run.findings, a = run.answers;
   const lv = f?.by_level ? Object.entries(f.by_level).map(([l, n]) => `${n} ${esc(l)}`).join(", ") : "";
   const ans = a ? [a.blocking != null ? `${a.blocking} blocking` : "", a.fixed ? `${a.fixed} fixed` : "",
-    a.deferred ? `${a.deferred} deferred` : ""].filter(Boolean).join(", ") : "";
+    a.deferred ? `${a.deferred} deferred` : "", a.wont_fix ? `${a.wont_fix} won't fix` : ""].filter(Boolean).join(", ") : "";
   return `claims: ${claims} · findings: ${f ? f.total : "—"}${lv ? ` (${lv})` : ""}${ans ? ` · answers: ${ans}` : ""}`;
 }
 

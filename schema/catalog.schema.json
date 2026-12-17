@@ -1231,12 +1231,54 @@
                           "null"
                         ],
                         "description": "High rows answered Fixed, when the answers table has a Severity column"
+                      },
+                      "by_id": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "description": "claims-check/4: answer rows by finding id (lower-cased): {severity after any re-levelling, response}; null when the table has no Finding column",
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "severity": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "response": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "wont_fix": {
+                        "type": "integer",
+                        "description": "rows answered Won't fix"
                       }
                     }
                   },
                   "rubric_sha": {
                     "type": "string",
                     "description": "the dispatcher commit named in rubric_version (scorecard runs only); the key into claims_check_rubrics"
+                  },
+                  "finding_ids": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "claims-check/4 and later: finding id (C3.1) -> the reviewer's severity; null for older records",
+                    "propertyNames": {
+                      "pattern": "^C[0-9]\\.[0-9]+$"
+                    },
+                    "additionalProperties": {
+                      "enum": [
+                        "High",
+                        "Medium",
+                        "Low"
+                      ]
+                    }
                   }
                 }
               }
