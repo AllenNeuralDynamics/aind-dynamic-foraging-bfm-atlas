@@ -32,9 +32,23 @@ jobs:
       - name: Install
         run: python -m pip install .
 
+      # studies is an internal repository: GITHUB_TOKEN cannot read it, so the bfm-atlas-redeploy
+      # app (installed on studies, Contents: read) mints an hour-long token for that one checkout
+      - name: Mint a token that can read studies
+        id: app
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.ATLAS_APP_ID }}
+          private-key: ${{ secrets.ATLAS_APP_KEY }}
+          owner: AllenNeuralDynamics
+          repositories: aind-dynamic-foraging-bfm-studies
+
       - uses: actions/checkout@v4
         with:
           repository: AllenNeuralDynamics/aind-dynamic-foraging-bfm-studies
+          # STUDIES_READ_TOKEN: a fine-grained token (Contents: read on studies) used until an org owner
+          # accepts the app's Contents permission; delete the secret then, the app's token takes over
+          token: ${{ secrets.STUDIES_READ_TOKEN || steps.app.outputs.token }}
           path: studies
           fetch-depth: 0     # report history is built from git log
 
